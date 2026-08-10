@@ -1,0 +1,19 @@
+# Core AI & Computer Vision
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+torch>=2.0.0
+torchvision>=0.15.0
+numpy>=1.24.0
+
+# Data Processing & Storage
+pandas>=2.0.0
+pillow>=10.0.0
+
+# Web Application & Dashboard UI
+streamlit>=1.28.0
+extra-streamlit-components>=0.1.70
+plotly>=5.15.0
+
+# Testing & Utilities
+pytest>=7.4.0
+python-dotenv>=1.0.0

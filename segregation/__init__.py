@@ -1,0 +1,1 @@
+"""Segregation package initialization."""

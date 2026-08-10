@@ -1,0 +1,12 @@
+path: dataset
+train: train/images
+val: val/images
+
+# Waste Target Classes Mapping
+names:
+  0: plastic
+  1: paper
+  2: cardboard
+  3: metal
+  4: glass
+  5: organic
