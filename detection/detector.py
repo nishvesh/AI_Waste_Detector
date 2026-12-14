@@ -182,16 +182,16 @@ class WasteDetector:
                     class_id = int(box.cls[0].cpu().numpy())
 
                     raw_label = ""
-                    if self.is_custom_model:
-                        raw_label = str(self.model.names.get(class_id, WASTE_CLASSES.get(class_id, "other_object"))).lower()
-                    else:
+                    if self.model and hasattr(self.model, "names") and isinstance(self.model.names, dict):
                         raw_label = str(self.model.names.get(class_id, f"class_{class_id}")).lower()
+                    else:
+                        raw_label = str(WASTE_CLASSES.get(class_id, f"class_{class_id}")).lower()
 
                     class_name = COCO_TO_WASTE_MAP.get(raw_label, "plastic" if "plastic" in raw_label or "poly" in raw_label else "other_object")
 
                     sub_type = "Other Object"
                     if class_name == "plastic":
-                        if any(kw in raw_label for kw in ["bag", "handbag", "polythene", "poly", "cover", "wrapper", "pouch", "film", "backpack", "suitcase"]):
+                        if any(kw in raw_label for kw in ["bag", "handbag", "polythene", "poly", "cover", "wrapper", "pouch", "film", "backpack", "suitcase", "sack", "packet", "tote", "grocery", "shopping", "trash", "cellophane", "tarp", "tarpaulin", "sheet", "bubble"]):
                             sub_type = "Polythene / Poly Cover"
                         elif any(kw in raw_label for kw in ["container", "cup", "bowl", "bucket", "tub", "clamshell"]):
                             sub_type = "Plastic Container"

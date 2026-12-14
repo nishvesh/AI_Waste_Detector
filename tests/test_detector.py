@@ -79,3 +79,43 @@ def test_detector_model_info():
     assert success is False
 
 
+def test_coco_to_waste_mapping_distractors():
+    """Verify that humans, animals, trees, wood, steel, and background objects map to other_object category."""
+    from app.config import COCO_TO_WASTE_MAP
+
+    # Target plastic mappings
+    assert COCO_TO_WASTE_MAP["bag"] == "plastic"
+    assert COCO_TO_WASTE_MAP["handbag"] == "plastic"
+    assert COCO_TO_WASTE_MAP["bottle"] == "plastic"
+    assert COCO_TO_WASTE_MAP["polythene"] == "plastic"
+    assert COCO_TO_WASTE_MAP["polybag"] == "plastic"
+    assert COCO_TO_WASTE_MAP["plastic_cover"] == "plastic"
+    assert COCO_TO_WASTE_MAP["wrapper"] == "plastic"
+    assert COCO_TO_WASTE_MAP["pouch"] == "plastic"
+    assert COCO_TO_WASTE_MAP["packet"] == "plastic"
+    assert COCO_TO_WASTE_MAP["grocery_bag"] == "plastic"
+    assert COCO_TO_WASTE_MAP["trash_bag"] == "plastic"
+    assert COCO_TO_WASTE_MAP["cellophane"] == "plastic"
+    assert COCO_TO_WASTE_MAP["bubble_wrap"] == "plastic"
+
+    # Distractor mappings -> other_object
+    # Humans
+    assert COCO_TO_WASTE_MAP["person"] == "other_object"
+    assert COCO_TO_WASTE_MAP["human"] == "other_object"
+    # Animals
+    assert COCO_TO_WASTE_MAP["dog"] == "other_object"
+    assert COCO_TO_WASTE_MAP["cat"] == "other_object"
+    assert COCO_TO_WASTE_MAP["bird"] == "other_object"
+    # Trees & Plants
+    assert COCO_TO_WASTE_MAP["potted plant"] == "other_object"
+    assert COCO_TO_WASTE_MAP["tree"] == "other_object"
+    # Wood
+    assert COCO_TO_WASTE_MAP["wood"] == "other_object"
+    assert COCO_TO_WASTE_MAP["bench"] == "other_object"
+    # Steel & Metal
+    assert COCO_TO_WASTE_MAP["steel"] == "other_object"
+    assert COCO_TO_WASTE_MAP["metal"] == "other_object"
+    assert COCO_TO_WASTE_MAP["can"] == "other_object"
+
+
+

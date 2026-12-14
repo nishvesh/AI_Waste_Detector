@@ -29,7 +29,7 @@ from app.config import BASE_DIR, DATASET_DIR, WASTE_CLASSES, COCO_TO_WASTE_MAP, 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
-# Search Keywords specifically targeting Plastic, Polythene, Containers & Waste
+# Search Keywords specifically targeting Plastic, Polythene, Containers & Other Objects
 PLASTIC_SEARCH_KEYWORDS = [
     "Plastic bottle",
     "Polythene bag",
@@ -40,15 +40,18 @@ PLASTIC_SEARCH_KEYWORDS = [
     "Plastic pollution",
     "Plastic cup",
     "Polyethylene cover",
-    "Waste paper",
-    "Metal can"
+    "Person standing",
+    "Dog animal",
+    "Potted plant tree",
+    "Wood block",
+    "Steel metal pipe"
 ]
 
 
 class WasteDatasetScraper:
     """
     Web scraper, image downloader, pseudo-labeler (auto-annotator), and dataset splitter
-    for plastic and polythene waste object detection.
+    for plastic, polythene waste, and background objects (humans, animals, trees, wood, steel).
     """
 
     def __init__(self, dataset_dir: Path = DATASET_DIR) -> None:
@@ -171,7 +174,7 @@ class WasteDatasetScraper:
     def generate_synthetic_waste_dataset(self, num_samples: int = 40) -> List[Tuple[Path, List[Tuple[int, float, float, float, float]]]]:
         """
         Generate realistic annotated waste images containing plastic, polythene covers,
-        bottles, containers, and non-plastic waste objects. Guarantees clean offline training data.
+        bottles, containers, humans, animals, trees, wood, steel, and other objects.
 
         Args:
             num_samples (int): Number of images to generate.
@@ -186,7 +189,7 @@ class WasteDatasetScraper:
 
         dataset_samples = []
 
-        # Color palettes for realistic waste rendering
+        # Color palettes for plastic vs other objects (humans, animals, trees, wood, steel)
         plastic_colors = [
             (30, 144, 255),   # Polythene Blue Bag
             (220, 220, 220),  # Transparent/White Polybag Cover
@@ -198,11 +201,13 @@ class WasteDatasetScraper:
         ]
 
         other_colors = [
-            (139, 69, 19),    # Cardboard Box Brown
-            (192, 192, 192),  # Metal Can Silver
-            (218, 165, 32),   # Paper Straw / Wrapper
-            (34, 139, 34),    # Organic Leaf Waste
-            (178, 34, 34)     # Red Organic Apple Peel
+            (139, 69, 19),    # Wood / Cardboard Brown
+            (192, 192, 192),  # Steel / Metal Silver
+            (218, 165, 32),   # Paper / Wooden Board
+            (34, 139, 34),    # Tree / Foliage Green
+            (210, 180, 140),  # Human skin tone / clothing neutral
+            (100, 100, 100),  # Steel beam dark grey
+            (160, 82, 45)     # Animal fur brown
         ]
 
         bg_colors = [(240, 242, 245), (225, 230, 235), (210, 215, 220), (245, 245, 240)]
@@ -213,18 +218,18 @@ class WasteDatasetScraper:
             img = Image.new("RGB", (img_w, img_h), color=bg_c)
             draw = ImageDraw.Draw(img)
 
-            # Add subtle conveyor/table grid lines for realistic industrial environment
+            # Add subtle conveyor/table grid lines for realistic environment
             for grid_x in range(0, img_w, 80):
                 draw.line([(grid_x, 0), (grid_x, img_h)], fill=(200, 205, 210), width=1)
 
             annotations: List[Tuple[int, float, float, float, float]] = []
 
-            # Number of objects in this frame (2 to 5 waste items)
+            # Number of objects in this frame (2 to 5 items)
             num_items = random.randint(2, 5)
 
             for item_idx in range(num_items):
-                # 65% chance of plastic / polythene cover, 35% chance of other waste
-                is_plastic = (random.random() < 0.65)
+                # 50% chance of plastic / polythene cover, 50% chance of other objects (human, animal, tree, wood, steel)
+                is_plastic = (random.random() < 0.50)
                 class_id = 0 if is_plastic else 1
 
                 # Random bounding box dimensions
@@ -253,8 +258,36 @@ class WasteDatasetScraper:
                         # Plastic container / box
                         draw.rounded_rectangle([x1, y1, x2, y2], radius=15, fill=c, outline=(30, 30, 30))
                 else:
+                    # Distractor categories: human figure, animal, tree/plant, wood block, steel bar
+                    distractor_kind = random.choice(["human", "animal", "tree", "wood", "steel", "general"])
                     c = random.choice(other_colors)
-                    draw.rectangle([x1, y1, x2, y2], fill=c, outline=(50, 50, 50))
+
+                    if distractor_kind == "human":
+                        # Head circle + body rectangle (human figure silhouette)
+                        head_r = min(box_w, box_h) // 4
+                        draw.ellipse([x1 + box_w//2 - head_r, y1, x1 + box_w//2 + head_r, y1 + 2*head_r], fill=(210, 180, 140), outline=(50, 50, 50))
+                        draw.rectangle([x1 + box_w//4, y1 + 2*head_r, x2 - box_w//4, y2], fill=(60, 90, 150), outline=(30, 30, 30))
+                    elif distractor_kind == "tree":
+                        # Tree trunk + foliage crown
+                        trunk_w = box_w // 4
+                        draw.rectangle([x1 + box_w//2 - trunk_w//2, y1 + box_h//2, x1 + box_w//2 + trunk_w//2, y2], fill=(139, 69, 19))
+                        draw.ellipse([x1, y1, x2, y1 + 3*box_h//4], fill=(34, 139, 34), outline=(20, 80, 20))
+                    elif distractor_kind == "steel":
+                        # Metallic steel bar with crosshatch
+                        draw.rectangle([x1, y1, x2, y2], fill=(192, 192, 192), outline=(50, 50, 50))
+                        draw.line([(x1, y1), (x2, y2)], fill=(120, 120, 120), width=2)
+                        draw.line([(x1, y2), (x2, y1)], fill=(120, 120, 120), width=2)
+                    elif distractor_kind == "wood":
+                        # Wood plank with grain lines
+                        draw.rectangle([x1, y1, x2, y2], fill=(160, 82, 45), outline=(60, 30, 10))
+                        draw.line([(x1, y1 + box_h//3), (x2, y1 + box_h//3)], fill=(100, 50, 20), width=2)
+                        draw.line([(x1, y1 + 2*box_h//3), (x2, y1 + 2*box_h//3)], fill=(100, 50, 20), width=2)
+                    elif distractor_kind == "animal":
+                        # Animal silhouette (quadruped body + head)
+                        draw.ellipse([x1, y1 + box_h//3, x2 - box_w//4, y2], fill=(160, 82, 45), outline=(40, 20, 10))
+                        draw.ellipse([x2 - box_w//3, y1, x2, y1 + box_h//2], fill=(160, 82, 45), outline=(40, 20, 10))
+                    else:
+                        draw.rectangle([x1, y1, x2, y2], fill=c, outline=(50, 50, 50))
 
                 # Normalize YOLO bounding box coordinates (0.0 to 1.0)
                 x_center = round(((x1 + x2) / 2.0) / img_w, 6)
